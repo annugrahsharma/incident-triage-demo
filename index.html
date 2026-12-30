@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fictional payment incident triage</title>
+<style>
+:root{color-scheme:light;--ink:#17262d;--muted:#53646c;--line:#d6dee1;--accent:#0a655c;--surface:#fff;--bg:#f5f8f8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,sans-serif}main{max-width:960px;margin:auto;padding:32px 20px 68px}header{margin-bottom:22px}h1{font-size:clamp(1.9rem,5vw,3rem);line-height:1.05;letter-spacing:-.04em;margin:10px 0}h2{font-size:1.2rem;margin:0 0 12px}p{margin:8px 0}.notice{background:#e8f5f1;border-left:4px solid var(--accent);padding:12px 16px;margin:20px 0;color:#184b43}.eyebrow{font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--accent)}.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px;margin:16px 0}.row{display:flex;gap:12px;align-items:end;flex-wrap:wrap}label{font-size:.86rem;font-weight:700;display:block}select{max-width:100%;min-height:44px;border:1px solid #78919a;border-radius:7px;padding:8px;font:inherit;color:var(--ink);background:white}button{min-height:44px;border:1px solid var(--accent);border-radius:7px;padding:8px 16px;font:inherit;font-weight:700;background:var(--accent);color:white;cursor:pointer}button.secondary{background:white;color:var(--accent)}button:disabled{opacity:.5;cursor:not-allowed}button:focus-visible,select:focus-visible{outline:3px solid #f39e28;outline-offset:3px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}.metric{background:var(--bg);padding:13px;border-radius:7px}.metric span{display:block;color:var(--muted);font-size:.8rem}.metric strong{font-size:1.3rem}ul,ol{padding-left:1.4rem;margin:8px 0}.bold{font-weight:700}.muted{color:var(--muted)}.candidate{padding:10px 0;border-top:1px solid var(--line)}.status{font-weight:700;text-transform:uppercase;font-size:.8rem;letter-spacing:.04em}.actions{display:flex;gap:10px;flex-wrap:wrap}.hold{color:#8c4317}.good{color:var(--accent)}footer{font-size:.86rem;color:var(--muted);margin-top:20px}.hidden{display:none}@media(max-width:540px){main{padding:20px 14px 48px}.card{padding:16px}.row>div{width:100%}.row select{width:100%}.row button{width:100%}}
+</style>
+</head>
+<body><main>
+<header><div class="eyebrow">Independent product proof of work</div><h1>Payment incident triage</h1><p>Inspect the alert, assess fictional merchant impact, evaluate alternatives and make a simulated human review decision.</p></header>
+<div class="notice"><strong>Synthetic demo only.</strong> All data is fictional. Deterministic functions stand in for specialist agents; no live payments, LLM calls, customer contacts or routing changes occur.</div>
+<section class="card"><h2>1. Select a scenario</h2><div class="row"><div><label for="scenario">Fictional scenario</label><select id="scenario"></select></div><button id="run">Run triage</button></div><p class="muted">Try all three scenarios to see both eligible and held decisions.</p></section>
+<section class="card hidden" id="results" aria-live="polite"><h2>2. Inspect the decision</h2><div id="metrics" class="grid"></div><h3>Stages and alternatives</h3><div id="details"></div></section>
+<section class="card hidden" id="review-card"><h2>3. Human review</h2><p id="draft"></p><div class="actions"><button id="approve">Approve simulation</button><button class="secondary" id="reject">Reject</button></div><p class="muted">Approval is local, temporary and does not send the notice or apply the route.</p><p id="review-status" role="status"></p></section>
+<section class="card hidden" id="audit-card"><h2>Audit trail</h2><ol id="audit"></ol><p class="muted">External actions: <strong>0</strong>.</p></section>
+<footer>Built independently as an educational prototype. It is not a reproduction of a former employer's product or production implementation.</footer>
+</main>
+<script src="triage.js"></script>
+<script>
+"use strict";const demo=window.TriageDemo;const id=x=>document.getElementById(x);let result;
+function el(tag,text,klass){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(klass)e.className=klass;return e}
+function show(name,on=true){id(name).classList.toggle("hidden",!on)}
+function audit(){id("audit").replaceChildren(...result.log.map(x=>el("li",x.stage+" — "+x.detail)));show("audit-card")}
+function metric(label,value){let e=el("div",undefined,"metric");e.append(el("span",label),el("strong",value));return e}
+for(const [key,s] of Object.entries(demo.scenarios)){let e=el("option",s.label);e.value=key;id("scenario").append(e)}
+id("run").addEventListener("click",()=>{
+ result=demo.run(demo.scenarios[id("scenario").value]);
+ id("metrics").replaceChildren(metric("Success-rate decline",result.decline+" pts"),metric("Affected merchants",result.impacted.length),metric("Status",result.status.replaceAll("_"," ")));
+ let d=id("details");d.replaceChildren();
+ d.append(el("p",result.impacted.length?"Affected: "+result.impacted.join(", "):"No affected merchants established."));
+ if(result.impacted.length)d.append(el("p","Aggregate demand: "+result.demand+" fictional units. Lowest cost cap: "+result.costCap+"."));
+ for(const c of result.candidates){const row=el("div",undefined,"candidate");row.append(el("div",c.id,"bold"),el("div","Capacity "+c.availableCapacity+" · cost "+c.cost),el("div",c.eligible?"Eligible":c.reasons.join("; "),c.eligible?"status good":"status hold"));d.append(row)}
+ d.append(el("p",result.recommendation?"Suggested fallback: "+result.recommendation:result.status==="stopped"?"No action: alert below threshold.":"Held: no eligible recommendation.","bold"));
+ show("results");show("review-card",result.status==="pending_review");
+ id("draft").textContent=result.draft||"";id("review-status").textContent="";id("approve").disabled=false;id("reject").disabled=false;audit();
+});
+function decide(choice){result=demo.review(result,choice);id("review-status").textContent=choice==="approve"?"Approved in simulation only. No external action.":"Rejected. No external action.";id("approve").disabled=true;id("reject").disabled=true;audit();id("metrics").lastElementChild.replaceWith(metric("Status",result.status.replaceAll("_"," ")))}
+id("approve").addEventListener("click",()=>decide("approve"));id("reject").addEventListener("click",()=>decide("reject"));
+</script></body></html>

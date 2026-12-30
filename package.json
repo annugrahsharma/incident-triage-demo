@@ -1,0 +1,9 @@
+{
+  "name": "synthetic-incident-triage",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Fictional payment-incident triage and human approval simulation",
+  "scripts": { "test": "node --test", "demo": "node demo.js" },
+  "engines": { "node": ">=18" },
+  "license": "UNLICENSED"
+}
